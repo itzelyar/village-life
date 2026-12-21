@@ -43,7 +43,7 @@ public final class ExtraBuildings {
     private static final Building MINERS_HOME = new Building("village/miners_home", Direction.NORTH, true);
     private static final Building MILITARY_BASE = new Building("village/military_base", Direction.WEST, false);
 
-    /** Villages already handled this session (by the chunk the village starts in). */
+    /** Villages already handled this session (by the corner of the village's area). */
     private static final Set<Long> DONE = new HashSet<>();
 
     public static void register() {
@@ -55,10 +55,10 @@ public final class ExtraBuildings {
         if (event.side() != LogicalSide.SERVER || player.tickCount % 100 != 0 || !(player.level() instanceof ServerLevel level)) return;
         StructureStart village = villageAt(level, player.blockPosition());
         if (village == null) return;
-        long key = village.getChunkPos().toLong() ^ ((long) level.dimension().hashCode() << 1);
+        BoundingBox box = village.getBoundingBox();
+        long key = (((long) box.minX()) << 32 ^ (box.minZ() & 0xFFFFFFFFL)) ^ ((long) level.dimension().hashCode() << 16);
         if (DONE.contains(key)) return;
 
-        BoundingBox box = village.getBoundingBox();
         BlockPos center = box.getCenter();
         int radius = Math.max(box.getXSpan(), box.getZSpan()) / 2 + 24;
         if (!level.hasChunksAt(box.minX() - 24, box.minZ() - 24, box.maxX() + 24, box.maxZ() + 24)) return; // wait until it's all loaded
