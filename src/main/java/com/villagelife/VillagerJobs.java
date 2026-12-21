@@ -269,21 +269,35 @@ public final class VillagerJobs {
         return iron >= 10 ? fallback : null;
     }
 
-    /** The chest or barrel nearest to the workstation (within 12 blocks), remembered once found. */
+    /**
+     * Where smiths put their gear:
+     *  1. the ARMORY: a chest or barrel next to a Weapon Rack (like the double chest in the Military Base),
+     *     within 48 blocks of the smith's workstation, so the Fighters there get the gear;
+     *  2. otherwise the chest or barrel nearest to the workstation (within 12 blocks).
+     * Remembered once found; a smith that only has a normal chest looks for an armory again every 2 minutes.
+     */
     private static Container findChest(ServerLevel level, Villager v, BlockPos site) {
         CompoundTag data = v.getPersistentData();
         long saved = data.getLongOr(CHEST, Long.MIN_VALUE);
         if (saved != Long.MIN_VALUE) {
             BlockEntity be = level.getBlockEntity(BlockPos.of(saved));
-            if ((be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity) && be.getBlockPos().distSqr(site) <= 24 * 24) {
-                return (Container) be;
-            }
+            boolean valid = (be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity) && be.getBlockPos().distSqr(site) <= 56 * 56;
+            boolean recheck = valid && v.tickCount % 2400 < 20 && !isArmory(level, be.getBlockPos());
+            if (valid && !recheck) return (Container) be;
             data.remove(CHEST);
         }
-        List<BlockEntity> found = Work.findNear(level, site, 12, BlockEntity.class, be -> be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity);
+        List<BlockEntity> armories = Work.findNear(level, site, 48, BlockEntity.class,
+                be -> (be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity) && isArmory(level, be.getBlockPos()));
+        List<BlockEntity> found = !armories.isEmpty() ? armories
+                : Work.findNear(level, site, 12, BlockEntity.class, be -> be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity);
         if (found.isEmpty()) return null;
         data.putLong(CHEST, found.get(0).getBlockPos().asLong());
         return (Container) found.get(0);
+    }
+
+    /** A chest with a Weapon Rack within 5 blocks of it. */
+    private static boolean isArmory(ServerLevel level, BlockPos chest) {
+        return weaponRackNear(level, chest, 5);
     }
 
     private static AbstractFurnaceBlockEntity findFurnace(ServerLevel level, Villager v, BlockPos site, SimpleContainer inv) {
@@ -329,7 +343,14 @@ public final class VillagerJobs {
         f.setYRot(v.getYRot());
         f.setYHeadRot(v.getYHeadRot());
         if (v.hasCustomName()) f.setCustomName(v.getCustomName());
-        v.releaseAllPois();
+        // free the villager's bed and workstation so other villagers can use them
+        for (var memory : List.of(MemoryModuleType.HOME, MemoryModuleType.JOB_SITE, MemoryModuleType.POTENTIAL_JOB_SITE)) {
+            v.getBrain().getMemory(memory).ifPresent(gp -> {
+                if (gp.dimension() == level.dimension() && level.getPoiManager().exists(gp.pos(), poi -> true)) {
+                    level.getPoiManager().release(gp.pos());
+                }
+            });
+        }
         level.addFreshEntity(f);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX(), v.getY() + 1.5, v.getZ(), 10, 0.4, 0.5, 0.4, 0.0);
         level.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.NEUTRAL, 1.0F, 0.9F);

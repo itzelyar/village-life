@@ -40,7 +40,7 @@ They only show up in **new chunks**, so explore new land or start a new world.
    - Armorer: **shield (1)**, iron helmet (5), chestplate (8), leggings (7), boots (4)
 
    They make what the chest doesn't have yet first, and only make extra copies when they have lots of iron.
-4. **Storing:** finished gear goes into the **blacksmith's chest**: the chest or barrel nearest to their workstation, within 12 blocks. Things they don't use (gold ingots, copper ingots, diamonds) go in there too.
+4. **Storing:** finished armor, tools, weapons and shields go into the **armory**: a chest next to a **Weapon Rack** (like the **double chest in the Military Base**) within 48 blocks of the smith. If there's no armory, they use the chest or barrel nearest to their workstation (within 12 blocks). Things they don't use (gold ingots, copper ingots, diamonds) go in there too.
 
 Fighters get their gear from that chest. You can take things out of it too, and put iron gear in to equip your Fighters faster.
 
