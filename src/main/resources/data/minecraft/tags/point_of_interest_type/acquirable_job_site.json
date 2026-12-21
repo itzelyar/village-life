@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "villagelife:miner",
-    "villagelife:fighter"
+    "villagelife:miner"
   ]
 }

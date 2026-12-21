@@ -10,7 +10,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MobCategory;
+import com.villagelife.entity.Fighter;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -39,12 +43,20 @@ public final class VillageLife {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
     public static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE, MODID);
     public static final DeferredRegister<VillagerProfession> PROFESSIONS = DeferredRegister.create(Registries.VILLAGER_PROFESSION, MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+
+    /** The Fighter: a village guard with a villager head and player-like arms. */
+    public static final RegistryObject<EntityType<Fighter>> FIGHTER_ENTITY = ENTITIES.register("fighter",
+            () -> EntityType.Builder.of(Fighter::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .build(ENTITIES.key("fighter")));
 
     // ------------------------------------------------------------------ workstations
     /** Miner's job block. */
     public static final RegistryObject<Block> MINING_TABLE = BLOCKS.register("mining_table", () -> new Block(
             BlockBehaviour.Properties.of().setId(BLOCKS.key("mining_table")).mapColor(MapColor.STONE).strength(2.5F).sound(SoundType.STONE)));
-    /** Fighter's job block. */
+    /** Fighter's block: villagers near it sometimes become Fighters. */
     public static final RegistryObject<Block> WEAPON_RACK = BLOCKS.register("weapon_rack", () -> new Block(
             BlockBehaviour.Properties.of().setId(BLOCKS.key("weapon_rack")).mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD)));
 
@@ -68,7 +80,7 @@ public final class VillageLife {
             Component.translatable("entity.villagelife.villager.fighter"),
             holder -> holder.is(FIGHTER_POI.getKey()), holder -> holder.is(FIGHTER_POI.getKey()),
             ImmutableSet.of(), ImmutableSet.of(), SoundEvents.ARMOR_EQUIP_IRON.value(),
-            tradeLevels(Registries.TRADE_SET, "fighter", 0))); // fighters don't trade
+            tradeLevels(Registries.TRADE_SET, "fighter", 0))); // old job: villagers that have it turn into Fighters
 
     /** Levels 1..n of a profession point to data/villagelife/trade_set/<name>/level_<n>.json */
     private static <T> Int2ObjectMap<ResourceKey<T>> tradeLevels(ResourceKey<? extends Registry<T>> registry, String name, int levels) {
@@ -89,12 +101,14 @@ public final class VillageLife {
         ITEMS.register(modBusGroup);
         POI_TYPES.register(modBusGroup);
         PROFESSIONS.register(modBusGroup);
+        ENTITIES.register(modBusGroup);
+        EntityAttributeCreationEvent.BUS.addListener(e -> e.put(FIGHTER_ENTITY.get(), Fighter.createAttributes().build()));
         EntityAttributeModificationEvent.BUS.addListener(VillageLife::addVillagerAttack);
         BuildCreativeModeTabContentsEvent.BUS.addListener(VillageLife::addCreative);
         VillagerJobs.register();
     }
 
-    /** Villagers normally can't attack; Fighters need this. Unarmed punches do 1 damage, the weapon adds the rest. */
+    /** (Kept from the first version, harmless.) */
     private static void addVillagerAttack(EntityAttributeModificationEvent event) {
         event.add(EntityTypes.VILLAGER, Attributes.ATTACK_DAMAGE, 1.0);
     }

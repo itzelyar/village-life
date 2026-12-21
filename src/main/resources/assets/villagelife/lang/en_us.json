@@ -4,5 +4,6 @@
   "block.villagelife.weapon_rack": "Weapon Rack",
   "item.villagelife.weapon_rack": "Weapon Rack",
   "entity.villagelife.villager.miner": "Miner",
-  "entity.villagelife.villager.fighter": "Fighter"
+  "entity.villagelife.villager.fighter": "Fighter",
+  "entity.villagelife.fighter": "Fighter"
 }

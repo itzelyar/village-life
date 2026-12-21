@@ -45,8 +45,8 @@ import java.util.function.Predicate;
  *  SMITHS    (weaponsmith, toolsmith, armorer) put raw ores and coal into the village furnaces / blast furnaces,
  *            come back for the ingots, craft iron gear at their workstation, and put finished gear and
  *            anything they don't use (gold, copper, diamonds) in the blacksmith's chest.
- *  FIGHTER   works at a Weapon Rack: takes a weapon and armor from the blacksmith's chest, and attacks
- *            monsters near the village, day and night. Fighters don't panic.
+ *  FIGHTER   is its own creature now (entity/Fighter). Babies that grow up become Fighters 40% of the time;
+ *            unemployed villagers near a Weapon Rack sometimes (rarely) become one too.
  *
  * Miners and smiths only do their jobs during work hours (when villagers normally work).
  */
@@ -77,13 +77,10 @@ public final class VillagerJobs {
     }
 
     private static void onTick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Villager v) || !(v.level() instanceof ServerLevel level) || v.isBaby()) return;
+        if (!(event.getEntity() instanceof Villager v) || !(v.level() instanceof ServerLevel level) || v.isRemoved()) return;
+        if (recruitTick(level, v)) return;
         Holder<VillagerProfession> prof = v.getVillagerData().profession();
-        if (prof.is(VillageLife.FIGHTER.getKey())) {
-            fighterTick(level, v);
-            return;
-        }
-        if (v.tickCount % 20 != 0 || v.isSleeping() || !v.getBrain().isActive(Activity.WORK)) return;
+        if (v.isBaby() || v.tickCount % 20 != 0 || v.isSleeping() || !v.getBrain().isActive(Activity.WORK)) return;
         if (prof.is(VillageLife.MINER.getKey())) {
             minerTick(level, v);
         } else if (isSmith(prof)) {
@@ -153,7 +150,7 @@ public final class VillagerJobs {
     private static List<Recipe> recipes(Holder<VillagerProfession> p) {
         if (p.is(VillagerProfession.WEAPONSMITH)) return List.of(new Recipe(Items.IRON_SWORD, 2), new Recipe(Items.IRON_AXE, 3));
         if (p.is(VillagerProfession.TOOLSMITH)) return List.of(new Recipe(Items.IRON_PICKAXE, 3), new Recipe(Items.IRON_SHOVEL, 1), new Recipe(Items.IRON_HOE, 2));
-        return List.of(new Recipe(Items.IRON_HELMET, 5), new Recipe(Items.IRON_CHESTPLATE, 8), new Recipe(Items.IRON_LEGGINGS, 7), new Recipe(Items.IRON_BOOTS, 4));
+        return List.of(new Recipe(Items.SHIELD, 1), new Recipe(Items.IRON_HELMET, 5), new Recipe(Items.IRON_CHESTPLATE, 8), new Recipe(Items.IRON_LEGGINGS, 7), new Recipe(Items.IRON_BOOTS, 4));
     }
 
     private static boolean isRawOre(ItemStack s) {
@@ -322,106 +319,50 @@ public final class VillagerJobs {
         v.getPersistentData().putLongArray(FURNACES, java.util.Arrays.stream(saved).filter(l -> l != pos.asLong()).toArray());
     }
 
-    // =================================================================== FIGHTER
+    // =================================================================== BECOMING A FIGHTER
 
-    private static boolean isHostile(LivingEntity e) {
-        return e.isAlive() && e.getType().getCategory() == MobCategory.MONSTER;
+    /** Turns a villager into a Fighter (same spot, same name). */
+    static void makeFighter(ServerLevel level, Villager v) {
+        com.villagelife.entity.Fighter f = VillageLife.FIGHTER_ENTITY.get().create(level, net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
+        if (f == null) return;
+        f.setPos(v.getX(), v.getY(), v.getZ());
+        f.setYRot(v.getYRot());
+        f.setYHeadRot(v.getYHeadRot());
+        if (v.hasCustomName()) f.setCustomName(v.getCustomName());
+        v.releaseAllPois();
+        level.addFreshEntity(f);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX(), v.getY() + 1.5, v.getZ(), 10, 0.4, 0.5, 0.4, 0.0);
+        level.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.NEUTRAL, 1.0F, 0.9F);
+        v.discard();
     }
 
-    private static void fighterTick(ServerLevel level, Villager v) {
-        State st = state(v);
-        if (st.attackCooldown > 0) st.attackCooldown--;
-        // fighters don't panic
-        v.getBrain().eraseMemory(MemoryModuleType.HURT_BY);
-        v.getBrain().eraseMemory(MemoryModuleType.HURT_BY_ENTITY);
-        v.getBrain().eraseMemory(MemoryModuleType.NEAREST_HOSTILE);
+    private static final Map<Villager, Boolean> WAS_BABY = new WeakHashMap<>();
 
-        // find a monster to fight
-        if (st.target != null && (!st.target.isAlive() || st.target.level() != level || v.distanceToSqr(st.target) > 24 * 24)) st.target = null;
-        if (st.target == null && v.tickCount % 10 == 0) {
-            LivingEntity attacker = v.getLastHurtByMob();
-            if (attacker != null && attacker.isAlive() && !(attacker instanceof net.minecraft.world.entity.player.Player)) {
-                st.target = attacker;
-            } else {
-                List<Mob> monsters = level.getEntitiesOfClass(Mob.class, v.getBoundingBox().inflate(16.0, 6.0, 16.0),
-                        m -> isHostile(m) && v.hasLineOfSight(m));
-                Mob best = null;
-                for (Mob m : monsters) if (best == null || v.distanceToSqr(m) < v.distanceToSqr(best)) best = m;
-                st.target = best;
-            }
+    /** Babies growing up: 40% become Fighters. Unemployed villagers near a Weapon Rack: rarely. */
+    private static boolean recruitTick(ServerLevel level, Villager v) {
+        Boolean wasBaby = WAS_BABY.put(v, v.isBaby());
+        if (Boolean.TRUE.equals(wasBaby) && !v.isBaby()) {
+            if (v.getRandom().nextFloat() < 0.4F) { makeFighter(level, v); return true; }
+            return false;
         }
-
-        if (st.target != null) {
-            if (v.isSleeping()) v.stopSleeping(); // wake up and fight!
-            v.getLookControl().setLookAt(st.target, 30.0F, 30.0F);
-            double reach = 1.6 + st.target.getBbWidth() * 0.5;
-            if (Work.walkTo(v, st.target, 0.75F, reach)) {
-                if (st.attackCooldown <= 0) {
-                    v.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                    v.doHurtTarget(level, st.target);
-                    level.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 0.6F, 1.1F);
-                    st.attackCooldown = v.getMainHandItem().is(ItemTags.AXES) ? 25 : 16;
-                }
-            }
-            return;
+        if (v.isBaby()) return false;
+        Holder<VillagerProfession> prof = v.getVillagerData().profession();
+        if (prof.is(VillageLife.FIGHTER.getKey())) { makeFighter(level, v); return true; } // villagers from the first version
+        // unemployed + a Weapon Rack within 8 blocks: about 1 in 10 every 30 seconds
+        if ((v.tickCount + v.getId()) % 600 == 0 && prof.is(VillagerProfession.NONE) && !v.isSleeping()
+                && v.getRandom().nextInt(10) == 0 && weaponRackNear(level, v.blockPosition(), 8)) {
+            makeFighter(level, v);
+            return true;
         }
-
-        // no monsters: gear up from the blacksmith's chest during the day
-        if (v.tickCount % 40 == 0 && !v.isSleeping() && needsGear(v)) {
-            Container chest = gearChest(level, v);
-            if (chest != null && Work.walkTo(v, ((BlockEntity) chest).getBlockPos(), 0.6F)) {
-                takeGear(level, v, chest);
-            }
-        }
-    }
-
-    private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-
-    private static boolean needsGear(Villager v) {
-        if (!isWeapon(v.getMainHandItem())) return true;
-        for (EquipmentSlot slot : ARMOR) if (v.getItemBySlot(slot).isEmpty()) return true;
         return false;
     }
 
-    private static boolean isWeapon(ItemStack s) {
-        return s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES);
-    }
-
-    private static Optional<EquipmentSlot> armorSlot(ItemStack s) {
-        Equippable eq = s.get(DataComponents.EQUIPPABLE);
-        if (eq == null) return Optional.empty();
-        for (EquipmentSlot slot : ARMOR) if (eq.slot() == slot) return Optional.of(slot);
-        return Optional.empty();
-    }
-
-    /** A chest/barrel within 32 blocks that has something this fighter is missing. */
-    private static Container gearChest(ServerLevel level, Villager v) {
-        Predicate<ItemStack> useful = s -> (isWeapon(s) && !isWeapon(v.getMainHandItem()))
-                || armorSlot(s).map(slot -> v.getItemBySlot(slot).isEmpty()).orElse(false);
-        List<BlockEntity> list = Work.findNear(level, v.blockPosition(), 32, BlockEntity.class,
-                be -> (be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity) && Work.has((Container) be, useful));
-        return list.isEmpty() ? null : (Container) list.get(0);
-    }
-
-    private static void takeGear(ServerLevel level, Villager v, Container chest) {
-        boolean took = false;
-        for (int i = 0; i < chest.getContainerSize(); i++) {
-            ItemStack s = chest.getItem(i);
-            if (s.isEmpty()) continue;
-            if (isWeapon(s) && !isWeapon(v.getMainHandItem())) {
-                v.setItemSlot(EquipmentSlot.MAINHAND, s.split(1));
-                took = true;
-                continue;
-            }
-            Optional<EquipmentSlot> slot = armorSlot(s);
-            if (slot.isPresent() && v.getItemBySlot(slot.get()).isEmpty()) {
-                v.setItemSlot(slot.get(), s.split(1));
-                took = true;
-            }
+    private static boolean weaponRackNear(ServerLevel level, BlockPos center, int r) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -r; x <= r; x++) for (int y = -3; y <= 3; y++) for (int z = -r; z <= r; z++) {
+            p.set(center.getX() + x, center.getY() + y, center.getZ() + z);
+            if (level.getBlockState(p).is(VillageLife.WEAPON_RACK.get())) return true;
         }
-        if (took) {
-            chest.setChanged();
-            level.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-        }
+        return false;
     }
 }
