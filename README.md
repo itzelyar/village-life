@@ -24,11 +24,9 @@ Fighters are the village guards, and they're a **different creature** from norma
 - Weapon Rack: two swords in the top corners, then stick, plank, stick, then planks in the bottom corners
 
 ## New village buildings
-Plains, desert, savanna, snowy and taiga villages can now generate:
-- **Miner's Home:** a cobblestone and oak house with **two Mining Tables**, two beds upstairs and a chest with mining loot (coal, raw iron, copper, gold, torches, a pickaxe and sometimes a diamond). The villagers living there become Miners.
-- **Military Base:** a fenced training yard with **10 beds**, **10 Weapon Racks**, practice targets, armor stands and a double chest of gear (iron swords, shields, armor, food). **3 Fighters** live there from the start.
-
-They only show up in **new chunks**, so explore new land or start a new world.
+**Every village gets exactly one Miner's Home and one Military Base.** When you walk into a village, the mod checks whether it already has them (a Mining Table and a Weapon Rack). If not, it builds them on flat ground just outside the village, with the entrance facing the village. It fills the ground under them so they don't float. This also works for villages that were already in your world.
+- **Miner's Home:** a cobblestone and oak house with **two Mining Tables**, two beds upstairs and a chest with mining loot (coal, raw iron, copper, gold, torches, a pickaxe and sometimes a diamond). **Two villagers** move in and become Miners.
+- **Military Base:** a fenced training yard with **10 beds**, **10 Weapon Racks**, practice targets, armor stands and a **double chest** of gear (iron swords, shields, armor, food). **3 Fighters** live there from the start. It's the village **armory**: smiths bring the gear they make to this chest.
 
 ## Smiths actually work now
 **Weaponsmiths, toolsmiths and armorers** (the "smiths") do real work during work hours:

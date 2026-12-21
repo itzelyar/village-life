@@ -106,6 +106,7 @@ public final class VillageLife {
         EntityAttributeModificationEvent.BUS.addListener(VillageLife::addVillagerAttack);
         BuildCreativeModeTabContentsEvent.BUS.addListener(VillageLife::addCreative);
         VillagerJobs.register();
+        ExtraBuildings.register();
     }
 
     /** (Kept from the first version, harmless.) */
