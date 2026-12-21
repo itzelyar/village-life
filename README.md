@@ -8,7 +8,10 @@ A Forge mod for **Minecraft 26.2** (Forge 65.1.10). Villagers work together like
 | **Miner** | **Mining Table** | Works at the Mining Table for 30 seconds at a time, digging (you hear and see the stone breaking). Each trip brings up **2-4 raw iron and 1-3 coal**, often some **raw copper**, sometimes **raw gold**, and rarely a **diamond**. Then the Miner walks to the nearest smith and **hands over the ores**. Miners also trade: they buy coal and cobblestone and sell ores, torches, redstone, lapis and more. |
 | **Fighter** | **Weapon Rack** | Takes a **weapon and armor from the blacksmith's chest** and **attacks monsters** that come near the village, day and night. Fighters wake up to fight and don't run away in a panic. They don't trade. |
 
-Place a Mining Table or a Weapon Rack near an unemployed villager and it takes the job, just like vanilla workstations. Villages don't spawn with these blocks, so you place them yourself.
+Place a Mining Table or a Weapon Rack near an unemployed villager and it takes the job, just like vanilla workstations.
+
+### Miner's Home
+Villages (plains, desert, savanna, snowy and taiga) can now generate a **Miner's Home**: a cobblestone and oak house with **two Mining Tables**, two beds upstairs and a chest with mining loot (coal, raw iron, copper, gold, torches, a pickaxe and sometimes a diamond). The villagers living there become Miners. It only shows up in **new chunks**, so explore new land or start a new world. Weapon Racks still have to be placed by you.
 
 **Recipes:**
 - Mining Table: iron pickaxe on top, 3 planks in the middle, 3 cobblestone on the bottom
