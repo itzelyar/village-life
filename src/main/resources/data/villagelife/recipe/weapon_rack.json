@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "#minecraft:swords",
+    "C": "#minecraft:planks",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "W W",
+    "SCS",
+    "C C"
+  ],
+  "result": {
+    "id": "villagelife:weapon_rack"
+  }
+}

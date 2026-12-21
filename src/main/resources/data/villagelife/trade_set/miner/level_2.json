@@ -1,0 +1,5 @@
+{
+  "amount": 2.0,
+  "random_sequence": "villagelife:trade_set/miner/level_2",
+  "trades": "#villagelife:miner/level_2"
+}

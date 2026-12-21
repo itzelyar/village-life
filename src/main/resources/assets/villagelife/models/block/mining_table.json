@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "villagelife:block/mining_table_top",
+    "side": "villagelife:block/mining_table_side",
+    "bottom": "villagelife:block/mining_table_bottom"
+  }
+}

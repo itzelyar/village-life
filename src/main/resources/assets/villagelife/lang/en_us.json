@@ -1,0 +1,8 @@
+{
+  "block.villagelife.mining_table": "Mining Table",
+  "item.villagelife.mining_table": "Mining Table",
+  "block.villagelife.weapon_rack": "Weapon Rack",
+  "item.villagelife.weapon_rack": "Weapon Rack",
+  "entity.villagelife.villager.miner": "Miner",
+  "entity.villagelife.villager.fighter": "Fighter"
+}

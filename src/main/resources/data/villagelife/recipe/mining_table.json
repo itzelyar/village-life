@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:iron_pickaxe",
+    "C": "#minecraft:planks",
+    "S": "minecraft:cobblestone"
+  },
+  "pattern": [
+    " P ",
+    "CCC",
+    "SSS"
+  ],
+  "result": {
+    "id": "villagelife:mining_table"
+  }
+}
